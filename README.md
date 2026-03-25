@@ -21,7 +21,9 @@ Because notes are keyed to exact commit hashes, the reasoning is always coupled 
 | **Write** | After a commit, or "write context" | Creates `<hash>.md` with Reasoning, Rejected Approaches, Non-Obvious Decisions, Next Steps |
 | **Read** | "read context", "why did we..." | Reads the context note for a specific commit (default: HEAD) |
 | **Log** | "context log", "where did we leave off" | Lists recent commits with `●`/`○` markers showing which have context |
-| **Trail** | "context trail" | Shows all context since branch diverged from main, in chronological order |
+| **Trail** | "context trail" | Shows all context since branch diverged from main/master, in chronological order |
+| **Migrate** | After rebase/amend | Moves context files from old hashes to new ones using reflog and commit message matching |
+| **Cleanup** | "clean up context", on request | Finds orphaned context files whose commits no longer exist |
 
 ## Context note structure
 
@@ -46,14 +48,23 @@ All sections are optional — only include what has meaningful content. Trivial 
 
 ## Installation
 
-### Claude Code
-
-Copy `SKILL.md` into your Claude Code skills directory:
+### Claude Code (user-wide)
 
 ```bash
+# Create the skill directory and copy the file
 mkdir -p ~/.claude/skills/git-context
 cp SKILL.md ~/.claude/skills/git-context/SKILL.md
 ```
+
+### Claude Code (per-project)
+
+```bash
+# From your project root
+mkdir -p .claude/skills/git-context
+cp /path/to/SKILL.md .claude/skills/git-context/SKILL.md
+```
+
+If installing per-project, add `.claude/skills/` to your `.gitignore` unless you want to share the skill with collaborators.
 
 The skill triggers automatically when relevant — after commits, when you ask about reasoning, or at session start.
 
@@ -62,7 +73,16 @@ The skill triggers automatically when relevant — after commits, when you ask a
 - **Token-efficient**: Only captures what the diff *cannot* convey. The AI can infer most context from `git log` and `git diff`.
 - **Local-only**: Files live in `.git/`, so they're never committed or pushed.
 - **Hash-coupled**: Full commit hash as filename means context is tied to exact code state.
-- **Zero dependencies**: Uses only basic bash commands (`git`, `mkdir`, `cat`).
+- **Rebase-safe**: Context migrates when hashes change via amend, rebase, or cherry-pick.
+- **Zero dependencies**: Uses only basic bash commands (`git`, `mkdir`, `cat`, `sed`).
+
+## Troubleshooting
+
+**Skill fails to load with XML parsing error**: Make sure you're using the latest version of `SKILL.md`. Earlier versions used angle brackets in templates that were misinterpreted as XML tags.
+
+**Context lost after rebase/amend**: Ask Claude to "migrate context" or "clean up context" — it will use the reflog to find and remap orphaned context files.
+
+**Trail shows nothing on `main`/`master`**: The trail operation needs a branch that has diverged from the default branch. On the default branch itself, use "context log" instead.
 
 ## License
 
